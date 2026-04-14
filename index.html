@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz TCC - Bons Estudos!</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f0f11 0%, #1a1a24 100%);
+            color: #e2e8f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 700px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* --- TELAS --- */
+        #intro-screen, #result-content, #quiz-content {
+            display: none;
+            text-align: center;
+        }
+
+        #intro-screen.active, #result-content.active, #quiz-content.active {
+            display: block;
+        }
+
+        #quiz-content { text-align: left; }
+
+        /* --- ANIMAÇÃO DA INTRODUÇÃO --- */
+        .animated-title {
+            font-size: 2.5rem;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 1rem;
+        }
+
+        .letter {
+            display: inline-block;
+            opacity: 0;
+            transform: translateY(20px);
+            filter: blur(5px);
+            animation: letterEntry 0.6s forwards ease-out;
+        }
+
+        @keyframes letterEntry {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+                filter: blur(0);
+            }
+        }
+
+        .intro-sub {
+            font-size: 1.1rem;
+            color: #94a3b8;
+            margin-bottom: 2.5rem;
+            opacity: 0;
+            animation: fadeIn 1s 1s forwards; /* Aparece após as letras */
+        }
+
+        .btn-start {
+            opacity: 0;
+            animation: fadeIn 1s 1.5s forwards; /* Aparece por último */
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        /* --- QUIZ --- */
+        h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            line-height: 1.5;
+            color: #ffffff;
+        }
+
+        .progress-text {
+            font-size: 0.875rem;
+            color: #94a3b8;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        .option:hover:not(.disabled) {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .option.disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        /* Animações de Acerto/Erro */
+        .option.correct {
+            background: rgba(34, 197, 94, 0.15);
+            border-color: #22c55e;
+            color: #4ade80;
+            animation: pulse-green 0.5s ease;
+        }
+
+        .option.wrong {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: #ef4444;
+            color: #f87171;
+            animation: shake-red 0.4s ease;
+        }
+
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+
+        @keyframes shake-red {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+
+        /* --- BOTÕES --- */
+        .btn {
+            background: #ffffff;
+            color: #0f0f11;
+            border: none;
+            border-radius: 8px;
+            padding: 0.875rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 2rem;
+            width: 100%;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            background: #e2e8f0;
+            transform: translateY(-2px);
+        }
+
+        /* --- RESULTADOS --- */
+        .result-container h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: #ffffff;
+        }
+
+        .result-container p {
+            font-size: 1.1rem;
+            color: #cbd5e1;
+            margin-bottom: 2rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glass-panel">
+        <div id="intro-screen" class="active">
+            <h1 class="animated-title" id="intro-text">Bons estudos, Bá!</h1>
+            <p class="intro-sub">Prepare-se para testar seus conhecimentos em Terapia Cognitivo-Comportamental.</p>
+            <button class="btn btn-start" onclick="startQuiz()">Começar Prova</button>
+        </div>
+
+        <div id="quiz-content">
+            <div class="progress-text" id="progress">Questão 1 de 30</div>
+            <h2 id="question">Carregando pergunta...</h2>
+            <div class="options-container" id="options"></div>
+            <button class="btn" id="next-btn" style="display:none;" onclick="nextQuestion()">Próxima Questão</button>
+        </div>
+
+        <div id="result-content" class="result-container">
+            <h1>Sua Nota: <span id="score">0</span>/30</h1>
+            <p id="feedback-msg">Avaliação concluída!</p>
+            <button class="btn" onclick="location.reload()">Reiniciar Prova</button>
+        </div>
+    </div>
+
+    <script>
+        const rawQuizData = [
+            {
+                question: "Como a TCC expandiu o modelo behaviorista clássico de processamento de informação?",
+                options: ["A) Substituindo a resposta (R) por uma interpretação subjetiva (S).", "B) Introduzindo a cognição (P) entre o estímulo/situação (S) e a resposta/comportamento (R).", "C) Eliminando o conceito de estímulo para focar apenas no reforço positivo.", "D) Focando exclusivamente no comportamento privado como variável dependente."],
+                answer: 1
+            },
+            {
+                question: "Na evolução das terapias, o que caracteriza a 'Terceira Onda' em comparação às anteriores?",
+                options: ["A) Foco exclusivo na modificação do comportamento observável.", "B) Primazia da reestruturação de pensamentos automáticos sobre as emoções.", "C) Ênfase na capacidade de adaptação saudável a diferentes contextos, emoções e pensamentos.", "D) Retorno às bases da psicanálise para buscar o sentido do trauma infantil."],
+                answer: 2
+            },
+            {
+                question: "Qual a relação estabelecida por Donald Meichenbaum entre a Terapia de Autoinstrução e o TDAH?",
+                options: ["A) Focagem no passado para entender a origem da desatenção.", "B) Regulação de processos metacognitivos para o controle da impulsividade no aqui e agora.", "C) Uso de técnicas de relaxamento profundo para diminuir a hiperatividade.", "D) Aplicação de reforçadores externos para aumentar o tempo de concentração."],
+                answer: 1
+            },
+            {
+                question: "Sobre as bases teóricas, como o Racionalismo Crítico de Karl Popper influencia a prática da TCC?",
+                options: ["A) Ao propor que as crenças são verdades absolutas que o terapeuta deve validar.", "B) Através da ideia de que pensamentos são 'conjecturas' que devem ser testadas e refutadas por evidências.", "C) Ao definir que a realidade é puramente subjetiva e impossível de ser medida.", "D) Ao focar no desenvolvimento da ética e virtude de caráter através do estoicismo."],
+                answer: 1
+            },
+            {
+                question: "Qual foi a principal descoberta de Aaron Beck em seus estudos sobre sonhos em pacientes deprimidos?",
+                options: ["A) A presença de hostilidade voltada para figuras de autoridade.", "B) Temas de fracasso, privação e perda, revelando pensamentos automáticos negativos.", "C) Um forte desejo inconsciente de vingança contra os pais.", "D) A ausência completa de atividade cognitiva durante o sono."],
+                answer: 1
+            },
+            {
+                question: "No modelo cognitivo básico, como o comportamento é definido em relação ao sistema cognitivo?",
+                options: ["A) Como a causa primária das emoções disfuncionais.", "B) Como um resultado do sistema cognitivo que atua simultaneamente como reforçador das crenças.", "C) Como um evento aleatório que independe da avaliação cognitiva.", "D) Como uma resposta puramente biológica ao sistema límbico."],
+                answer: 1
+            },
+            {
+                question: "O que diferencia as Crenças Nucleares das Crenças Intermediárias na analogia da árvore?",
+                options: ["A) As nucleares são as flores (emoções) e as intermediárias são as raízes (base).", "B) As nucleares são as raízes que sustentam o sistema; as intermediárias são o tronco/ramos que ditam as regras.", "C) As nucleares são superficiais e as intermediárias são profundas e inconscientes.", "D) Não há diferença funcional; ambas representam pensamentos automáticos."],
+                answer: 1
+            },
+            {
+                question: "As crenças de 'Desamparo' (helplessness) estão tipicamente associadas a qual percepção?",
+                options: ["A) De não ser digno de amor ou ser indesejável pelos outros.", "B) De ser uma pessoa má, cruel ou sem valor moral.", "C) De ser incompetente, vulnerável e incapaz de lidar com a vida ou se proteger.", "D) De que o futuro será brilhante apesar dos erros do presente."],
+                answer: 2
+            },
+            {
+                question: "Qual a distinção clínica entre crenças de 'Desamor' e 'Desvalor'?",
+                options: ["A) Desamor foca no EU isolado; Desvalor foca na relação com o OUTRO.", "B) Desamor envolve a convicção relacionada ao OUTRO (ser amado); Desvalor foca em como o indivíduo se percebe.", "C) Ambas são idênticas e tratam apenas da autoestima física.", "D) Desamor é funcional; Desvalor é sempre disfuncional."],
+                answer: 1
+            },
+            {
+                question: "Como se manifestam os 'Pressupostos' dentro das crenças intermediárias?",
+                options: ["A) Através de ordens imperativas como 'eu devo' ou 'eu tenho que'.", "B) Por meio de condições do tipo 'se eu fizer X, então acontecerá Y'.", "C) Como declarações absolutas de valor como 'eu sou um lixo'.", "D) Como sentimentos viscerais de raiva ou tristeza."],
+                answer: 1
+            },
+            {
+                question: "Na TCC contemporânea, por que o 'OUTRO' foi destacado da categoria 'MUNDO'?",
+                options: ["A) Porque o mundo físico (natureza) não tem importância no tratamento.", "B) Para destacar que, na clínica, a experiência do mundo é mediada pelas relações e feedbacks interpessoais.", "C) Para facilitar o diagnóstico de transtornos puramente biológicos.", "D) Porque Aaron Beck explicitamente proibiu o uso do termo 'Mundo' em 2013."],
+                answer: 1
+            },
+            {
+                question: "Como a TCC interpreta a influência do neoliberalismo nas emoções?",
+                options: ["A) Como um sistema que incentiva a tristeza como forma de introspecção.", "B) Como um modelo que estigmatiza emoções negativas (ansiedade, tédio, tristeza) como 'não produtivas'.", "C) Como uma base neutra que não interfere na saúde mental dos indivíduos.", "D) Como a única forma saudável de organização social para o bem-estar emocional."],
+                answer: 1
+            },
+            {
+                question: "O conceito de 'Especificidade Cognitiva' refere-se a quê?",
+                options: ["A) À capacidade de pensar sobre o próprio pensamento (metacognição).", "B) À coerência entre um pensamento específico e a emoção gerada (ex: 'e se' gerando ansiedade).", "C) À necessidade de usar termos técnicos durante a sessão de terapia.", "D) À tendência de generalizar uma falha para todas as áreas da vida."],
+                answer: 1
+            },
+            {
+                question: "Qual a função adaptativa da 'Raiva' segundo a psicoeducação das emoções?",
+                options: ["A) Denunciar a falta ou perda de algo importante (ausência).", "B) Proteger o indivíduo de perigos físicos iminentes.", "C) Mostrar que algo significativo, uma regra ou algo importante foi violado.", "D) Induzir o indivíduo ao isolamento social para preservação de energia."],
+                answer: 2
+            },
+            {
+                question: "Quando uma emoção é considerada 'disfuncional' na TCC?",
+                options: ["A) Sempre que o paciente sente qualquer desconforto ou tristeza.", "B) Quando interfere na qualidade de vida, na satisfação e na resolução de problemas do paciente.", "C) Apenas quando é sentida por mais de 24 horas ininterruptas.", "D) Quando não está associada a nenhum pensamento automático consciente."],
+                answer: 1
+            },
+            {
+                question: "Qual o objetivo central da técnica da 'Flecha Descendente'?",
+                options: ["A) Identificar os reforçadores positivos do comportamento atual.", "B) Partir de pensamentos automáticos superficiais para explorar e chegar às crenças centrais.", "C) Diminuir a intensidade da tristeza em uma escala de 0 a 100.", "D) Mapear a história de vida longitudinal do paciente desde o nascimento."],
+                answer: 1
+            },
+            {
+                question: "No Registro de Pensamentos Disfuncionais (RPD), qual a função do 'Pensamento Alternativo'?",
+                options: ["A) Substituir um pensamento negativo por uma afirmação positiva irrealista.", "B) Desenvolver uma resposta mais racional, equilibrada e adaptativa à situação.", "C) Ignorar a emoção sentida para focar apenas na lógica pura.", "D) Distrair o paciente para que ele não pense no problema original."],
+                answer: 1
+            },
+            {
+                question: "O que caracteriza o 'Empirismo Colaborativo' na relação terapêutica?",
+                options: ["A) O terapeuta detém todo o conhecimento e o paciente apenas obedece.", "B) A compreensão do processo e a testagem de hipóteses são ações compartilhadas entre terapeuta e paciente.", "C) O foco exclusivo em pesquisas de laboratório sem aplicação clínica.", "D) A ausência de metas estruturadas para permitir total liberdade ao paciente."],
+                answer: 1
+            },
+            {
+                question: "Qual a importância dos 'Planos de Ação' (tarefa de casa) para a TCC?",
+                options: ["A) Servem apenas para ocupar o tempo do paciente entre as sessões.", "B) São centrais para consolidar o aprendizado, colocar o paciente de forma ativa e testar novas cognições.", "C) São opcionais e nunca devem ser cobrados pelo terapeuta.", "D) Devem ser feitos exclusivamente pelo terapeuta e entregues ao paciente."],
+                answer: 1
+            },
+            {
+                question: "No questionamento socrático, o papel do terapeuta é descrito como:",
+                options: ["A) Um juiz que decide quais pensamentos são certos ou errados.", "B) Um direcionador que usa a curiosidade genuína para guiar o paciente à autodescoberta.", "C) Um salvador que deve resolver todos os problemas do paciente rapidamente.", "D) Um professor que dá respostas diretas e prontas para as dúvidas do cliente."],
+                answer: 1
+            },
+            {
+                question: "Por que as 'Estratégias Compensatórias' são consideradas funcionais apenas temporariamente?",
+                options: ["A) Porque elas curam a crença nuclear permanentemente.", "B) Porque evitam o contato com a crença e a dor imediata, mas não resolvem a causa e acabam reforçando o ciclo.", "C) Porque são baseadas em fatos e evidências científicas.", "D) Porque exigem muito esforço físico do paciente."],
+                answer: 1
+            },
+            {
+                question: "Qual a diferença entre 'Estratégia Compensatória' e 'Estratégia de Enfrentamento (Coping)'?",
+                options: ["A) Compensatórias são funcionais; Enfrentamento são disfuncionais.", "B) Compensatórias tentam 'contornar' a crença sem confrontá-la; Enfrentamento são intervenções ativas para modificar a estrutura.", "C) Ambas são termos sinônimos para pensamentos automáticos.", "D) Enfrentamento é usado apenas na primeira onda do behaviorismo."],
+                answer: 1
+            },
+            {
+                question: "O que deve ser priorizado na 'Fase Inicial' do tratamento?",
+                options: ["A) Reestruturação profunda de traumas de infância.", "B) Psicoeducação, aliança terapêutica, regulação emocional e flexibilização de pensamentos automáticos.", "C) Alta terapêutica imediata para evitar dependência.", "D) Uso exclusivo de técnicas de hipnose para acessar o inconsciente."],
+                answer: 1
+            },
+            {
+                question: "Na estruturação da 'Conceituação Cognitiva', o nível longitudinal foca em:",
+                options: ["A) O episódio atual e o gatilho imediato (aqui e agora).", "B) Padrões estáveis e repetitivos formados ao longo da vida que explicam a lógica do comportamento atual.", "C) Apenas nos diagnósticos psiquiátricos do DSM-V.", "D) Na quantidade de sessões que o paciente já realizou."],
+                answer: 1
+            },
+            {
+                question: "O que define o início da 'Fase Intermediária' do tratamento?",
+                options: ["A) Quando o paciente para de sentir qualquer emoção negativa.", "B) O momento em que se inicia a identificação e reestruturação da crença central (geralmente via seta descendente).", "C) Após completar exatamente 10 sessões de terapia.", "D) Quando o terapeuta decide mudar a agenda para falar sobre o futuro."],
+                answer: 1
+            },
+            {
+                question: "No estudo de caso da Pâmela, qual distorção cognitiva explica o pensamento 'não vejo motivo em seguir fazendo nada'?",
+                options: ["A) Personalização extrema de eventos globais.", "B) Desesperança associada à tríade cognitiva (visão negativa do futuro).", "C) Superestimação de suas capacidades intelectuais.", "D) Euforia inadequada diante de falhas."],
+                answer: 1
+            },
+            {
+                question: "Como a TCC define a 'Ação' em contraste com o 'Comportamento'?",
+                options: ["A) Comportamento é voluntário; Ação é involuntária.", "B) Ação é um comportamento específico, voluntário e com propósito claro; Comportamento engloba tudo o que se faz/sente.", "C) Não há diferença; são termos intercambiáveis em todas as abordagens.", "D) Ação refere-se apenas a movimentos musculares grosseiros."],
+                answer: 1
+            },
+            {
+                question: "Qual o objetivo da técnica de 'Escala' (0 a 100) na terapia?",
+                options: ["A) Avaliar o grau de inteligência do paciente.", "B) Mensurar a convicção em um pensamento ou a intensidade de uma emoção para acompanhar mudanças.", "C) Classificar o paciente em um ranking de melhor desempenho clínico.", "D) Determinar o valor da sessão em reais."],
+                answer: 1
+            },
+            {
+                question: "Na Lista de Dificuldades e Metas (LDM), como as metas devem ser formuladas?",
+                options: ["A) De forma vaga e abstrata para permitir mudanças de última hora.", "B) Devem ser simples, específicas, mensuráveis, atingíveis, realistas e delimitadas no tempo.", "C) Devem focar exclusivamente em mudar o comportamento das outras pessoas.", "D) Devem ser impossíveis de alcançar para motivar o esforço do paciente."],
+                answer: 1
+            },
+            {
+                question: "Por que a TCC é considerada uma 'Psicoterapia Estruturada'?",
+                options: ["A) Porque o terapeuta lê um script pronto sem deixar o paciente falar.", "B) Porque as sessões seguem uma organização (agenda, revisão, intervenção, feedback) para otimizar o tempo e os objetivos.", "C) Porque é realizada apenas em prédios com arquitetura específica.", "D) Porque foca apenas na estrutura óssea e fisiológica do cérebro."],
+                answer: 1
+            }
+        ];
+
+        let quizData = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        // Efeito de digitação/surgimento das letras na Intro
+        function initIntroAnimation() {
+            const title = document.getElementById('intro-text');
+            const text = title.innerText;
+            title.innerText = '';
+            
+            text.split('').forEach((char, index) => {
+                const span = document.createElement('span');
+                span.innerText = char === ' ' ? '\u00A0' : char; // Preserva espaços
+                span.className = 'letter';
+                span.style.animationDelay = `${index * 0.05}s`;
+                title.appendChild(span);
+            });
+        }
+
+        // Embaralhar Array (Fisher-Yates)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Prepara os dados embaralhando questões e alternativas (limpando o "A) ", "B) ")
+        function prepareQuizData() {
+            let processedData = JSON.parse(JSON.stringify(rawQuizData));
+
+            processedData.forEach(q => {
+                let cleanOptions = q.options.map((opt, index) => {
+                    return {
+                        text: opt.replace(/^[A-D]\)\s*/, ''),
+                        isCorrect: index === q.answer
+                    };
+                });
+
+                cleanOptions = shuffleArray(cleanOptions);
+                q.options = cleanOptions.map(o => o.text);
+                q.answer = cleanOptions.findIndex(o => o.isCorrect);
+            });
+
+            return shuffleArray(processedData);
+        }
+
+        function startQuiz() {
+            document.getElementById('intro-screen').classList.remove('active');
+            document.getElementById('quiz-content').classList.add('active');
+            quizData = prepareQuizData();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            answered = false;
+            document.getElementById("next-btn").style.display = "none";
+            
+            const currentQuestion = quizData[currentQuestionIndex];
+            document.getElementById("question").innerText = `${currentQuestionIndex + 1}. ${currentQuestion.question}`;
+            document.getElementById("progress").innerText = `Questão ${currentQuestionIndex + 1} de ${quizData.length}`;
+            
+            const optionsContainer = document.getElementById("options");
+            optionsContainer.innerHTML = "";
+            
+            currentQuestion.options.forEach((option, index) => {
+                const div = document.createElement("div");
+                div.classList.add("option");
+                div.innerText = option;
+                div.onclick = () => selectOption(index, div);
+                optionsContainer.appendChild(div);
+            });
+        }
+
+        function selectOption(selectedIndex, optionElement) {
+            if (answered) return;
+            answered = true;
+
+            const currentQuestion = quizData[currentQuestionIndex];
+            const allOptions = document.getElementById("options").children;
+
+            for (let opt of allOptions) {
+                opt.classList.add("disabled");
+            }
+
+            if (selectedIndex === currentQuestion.answer) {
+                optionElement.classList.add("correct");
+                score++;
+            } else {
+                optionElement.classList.add("wrong");
+                allOptions[currentQuestion.answer].classList.add("correct");
+            }
+
+            const nextBtn = document.getElementById("next-btn");
+            nextBtn.style.display = "block";
+            if (currentQuestionIndex === quizData.length - 1) {
+                nextBtn.innerText = "Ver Resultado Final";
+            }
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById("quiz-content").classList.remove('active');
+            document.getElementById("result-content").classList.add('active');
+            document.getElementById("score").innerText = score;
+
+            const feedbackMsg = document.getElementById("feedback-msg");
+            let percentage = (score / quizData.length) * 100;
+            
+            if (percentage === 100) {
+                feedbackMsg.innerText = "Gabaritou! Excelente domínio teórico da TCC. 🎉";
+            } else if (percentage >= 70) {
+                feedbackMsg.innerText = "Muito bom! Você tem um ótimo entendimento das bases. 🚀";
+            } else {
+                feedbackMsg.innerText = "Bom esforço! Vale a pena revisar alguns conceitos. 📚";
+            }
+        }
+
+        // Inicia a animação quando a página carrega
+        window.onload = initIntroAnimation;
+    </script>
+</body>
+</html>
